@@ -1,6 +1,6 @@
-# Agent Development Skill · v3.0.0
+# Agent Development Skill · v3.0.1
 
-[简体中文](README.zh-CN.md) · [Download the skill](https://github.com/etkuang/agent-development-skill/releases/download/v3.0.0/agent-development-v3.0.0.zip) · [Skill instructions](SKILL.md) · [MIT license](LICENSE)
+[简体中文](README.zh-CN.md) · [Download the skill](https://github.com/etkuang/agent-development-skill/releases/download/v3.0.1/agent-development-v3.0.1.zip) · [Skill instructions](SKILL.md) · [MIT license](LICENSE)
 
 Use this skill with Codex to plan, build and maintain an LLM agent. It helps you settle decisions that would otherwise be left to the implementer. The project keeps those decisions in small Markdown files under `plan/`, where both you and your coding assistant can find them again.
 
@@ -27,6 +27,28 @@ If the answer is “Start with the next review,” the assistant has enough info
 
 Each fact has one home. If the developer later wants live changes, Codex can search for `feedback_language`, explain which entries need attention and propose edits for approval. The developer can change the behavior without reopening unrelated decisions.
 
+## Project setup and change history in v3.0.1
+
+Before the first planning question, the skill [initializes the project records](references/development/project-initialization.md). To set them up yourself, run this from the target project's root with Python 3.10+, replacing `<skill>` with the extracted skill directory.
+
+```sh
+python "<skill>/scripts/plan_review.py" . --init
+```
+
+```text
+project/
+├── AGENTS.md
+├── CHANGELOG.md
+└── plan/
+    ├── planning-status.md
+    ├── discussion-progress.md
+    └── distilled-experiences.md
+```
+
+Setup adds [maintenance instructions](references/development/project-instructions.md) to the project’s `AGENTS.md`. It reuses an existing `agent.md` when there is no `AGENTS.md`. Existing instructions stay in place. Repeating the command skips the marked section and fills only missing records. The status table covers all 17 plans. Individual files appear as decisions are made. The experience file starts with a title and receives only confirmed reusable lessons.
+
+The first implementation sets the baseline. For each later change, the assistant [records the time, the AI agent and what changed](references/development/implementation.md#record-subsequent-code-changes). The assistant maintains this history while using the skill. The command installs no background process.
+
 ## What changed in v3
 
 - **Conversations follow the next decision.** [Nine discussion topics](references/planning-discussion-order.md) guide what to ask. [Seventeen plan specifications](SKILL.md#planning-guide-format) define what to save. A topic can update several files, and a file can grow throughout development. Ten plans apply to a full design and seven depend on the project.
@@ -37,7 +59,7 @@ Each fact has one home. If the developer later wants live changes, Codex can sea
 
 ## Get started
 
-1. [Download v3.0.0](https://github.com/etkuang/agent-development-skill/releases/download/v3.0.0/agent-development-v3.0.0.zip) and extract the `agent-development/` folder into your assistant's skills directory. Keep `SKILL.md`, `references/` and `scripts/` together.
+1. [Download v3.0.1](https://github.com/etkuang/agent-development-skill/releases/download/v3.0.1/agent-development-v3.0.1.zip) and extract the `agent-development/` folder into your assistant's skills directory. Keep `SKILL.md`, `references/` and `scripts/` together.
 2. Open the project you want to build or change. Try one of these requests.
 
 > Use $agent-development to plan a code review assistant. Start with the decisions that affect implementation. Ask one question at a time and stop before coding.
@@ -48,7 +70,7 @@ Each fact has one home. If the developer later wants live changes, Codex can sea
 
 ### Optional read-only review
 
-From the target project, replace `<skill>` with the extracted directory. The [review script](scripts/plan_review.py) uses Python 3.10+ and the standard library. It lists potential dependencies and text matches. The developer decides which changes to make.
+From the target project, replace `<skill>` with the extracted directory. The [review command](scripts/plan_review.py) lists potential dependencies and text matches. Only `--init` writes files. The developer decides which changes to make.
 
 ```sh
 python "<skill>/scripts/plan_review.py" . --changed settings-dictionary --term feedback_language
@@ -60,7 +82,7 @@ Run in this repository with Python 3.10+.
 
 ```sh
 python tools/build_release.py
-python tests/verify_skill.py dist/agent-development-v3.0.0.zip
+python tests/verify_skill.py dist/agent-development-v3.0.1.zip
 ```
 
 The offline checks validate local links, guide structure, plan examples, review behavior and the extracted package against the source.

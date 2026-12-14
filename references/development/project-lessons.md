@@ -35,7 +35,7 @@ Propose a smaller transferable decision. “For future agents with editable sett
 
 ## Write a confirmed entry
 
-Create `plan/distilled-experiences.md` on the first confirmed reusable item. Merge matching entries, preserve exceptions and resolve conflicts with the developer. Use a searchable heading and a short statement of applicability and action. Add a reason or observable check when it changes how someone would apply the rule. Preserve personal preferences as preferences. Exclude private details, raw conversations, unverified technical claims and pending suggestions.
+Use `plan/distilled-experiences.md` from [project initialization](project-initialization.md). Leave it empty under its title until the first confirmed reusable item. If an older project lacks this file, create it when saving the entry. Merge matching entries, preserve exceptions and resolve conflicts with the developer. Use a searchable heading and a short statement of applicability and action. Add a reason or observable check when it changes how someone would apply the rule. Preserve personal preferences as preferences. Exclude private details, raw conversations, unverified technical claims and pending suggestions.
 
 > ### Effective time of editable settings
 >

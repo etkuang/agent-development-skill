@@ -1,8 +1,8 @@
 ---
 name: agent-development
 metadata:
-  version: "3.0.0"
-description: Plan, implement, test and evolve an LLM agent in the current project. Use for an agent's task scope, model and tool choices, workflows, settings and state, code structure, evaluation, delivery, or changes to an existing agent. Keeps implementation decisions in searchable Markdown and reviews their dependencies with the developer.
+  version: "3.0.1"
+description: Initialize project records, plan, implement, test and evolve an LLM agent in the current project. Use for an agent's task scope, model and tool choices, workflows, settings and state, code structure, evaluation, delivery, or changes to an existing agent. Keeps implementation decisions in searchable Markdown and reviews their dependencies with the developer.
 ---
 
 # Agent development
@@ -13,9 +13,10 @@ Work in one target project. Resolve `references/` and `scripts/` from this skill
 
 Read project instructions and the current task in `plan/discussion-progress.md` when available. Find the relevant project decisions, conventions and tests. Search the affected identifiers. Check `plan/planning-status.md` for revisions you will rely on.
 
+- **Initialize project records.** Before the first planning question, [initialize the project records](references/development/project-initialization.md). Include the maintenance rules in the target project’s `AGENTS.md`. On resumption, fill only missing records or instructions. For setup alone, stop after verifying them. Leave the filesystem unchanged for advice or read-only review.
 - **Plan or resume.** Use the [discussion map](references/planning-discussion-order.md) to select one discussion. On first use begin with the current use case. For an existing project, start at the requested change or recorded next decision. If the request changes the focus, save the prior unresolved question with its return condition.
 - **Revise a decision.** Locate its defining entry, explain the consequence and [review dependents](#review-dependent-plans-after-a-change). Check actual code and affected references.
-- **Implement, debug or refactor.** Use the [development workflow](references/development/implementation.md). For an existing codebase without plans, resolve the relevant decisions from code and the request.
+- **Implement, debug or refactor.** Use the [development workflow](references/development/implementation.md). For an existing codebase without plans, resolve the relevant decisions from code and the request. After the first implementation, [record each subsequent code change](references/development/implementation.md#record-subsequent-code-changes) in `CHANGELOG.md` at the project root.
 - **Learn from a decision or correction.** After a significant correction, repeated problem or useful discovery, [keep the fix discoverable and check its scope](references/development/project-lessons.md). Normally confirm the proposed wording and scope before saving a reusable entry in `plan/distilled-experiences.md`. Use those entries for a [requested skill update](references/development/project-lessons.md#use-the-file-when-updating-the-skill).
 - **Evaluate or release.** For missing criteria use [testing design](references/discussions/testing.md). For actual runs use [evaluation](references/development/evaluation.md). Consult [deployment](references/plans/deployment.md) or [operations](references/plans/operations.md) only where needed. Get authorization covering the specific live action and target.
 
@@ -75,7 +76,7 @@ Tell the developer which entries need attention and why. Separate confirmed impa
 
 Apply only agreed edits. Update the changed rows, then check their dependents in turn. Stop tracing a branch once the decision has no further effect. If a reference was added for the first time, check its new consumers as well.
 
-The optional [read-only review script](scripts/plan_review.py) uses Python 3.10 or later and its standard library. It prints status and progress templates for a new project, reviews existing rows or traces potential dependents. Run from the target project, replacing `<skill>` with this skill's directory. Use the template only for initial setup. Preserve the existing overview on subsequent visits.
+The optional [project helper](scripts/plan_review.py) uses Python 3.10 or later and its standard library. Only the explicit [initialization command](references/development/project-initialization.md#create-missing-records) writes files. These template and review commands are read-only. Run from the target project, replacing `<skill>` with this skill’s directory.
 
 ```text
 python "<skill>/scripts/plan_review.py" . --template
@@ -88,7 +89,7 @@ Use the same manual review without Python. The script reports candidates and lit
 
 ## Planning status overview
 
-Create or reuse `plan/planning-status.md`. Use one row per plan specification, including optional plans. Exclude progress, distilled experience and this overview. This table contains the only approval record. Use the same four columns for the lifetime of the project.
+Create or reuse `plan/planning-status.md`. Use one row per plan specification, including optional plans. Exclude progress, distilled experience, the changelog and this overview. This table contains the only approval record. Use the same four columns for the lifetime of the project.
 
 | Planning item | Developer approval | Last modified | Marked unnecessary |
 | --- | --- | --- | --- |
@@ -109,4 +110,4 @@ If a reason would help a later review, add one short bullet under `## Why plans 
 
 - `frontend` — The host supplies all controls. Revisit if the project starts building its own settings screen.
 
-Keep the four columns unchanged. Omit the section when unnecessary. A deferred choice stays in discussion progress. If the reason no longer applies, propose reopening the plan. On confirmation update the row and remove or replace the obsolete reason. The read-only script shows reasons for skipped plans.
+Keep the four columns unchanged. Omit the section when unnecessary. A deferred choice stays in discussion progress. If the reason no longer applies, propose reopening the plan. On confirmation update the row and remove or replace the obsolete reason. The read-only review shows reasons for skipped plans.

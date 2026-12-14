@@ -27,6 +27,22 @@ Follow the task from its input through the agreed steps to the observable result
 
 Choose relevant verification from [running evaluations](evaluation.md). Run the project's applicable checks when possible. Summarize the change, what was actually tested and any remaining uncertainty. If the implementation reveals a new product decision, identify the owning plan and ask the developer to settle it.
 
+## Record subsequent code changes
+
+Treat the first delivered implementation as the baseline. Keep the root `CHANGELOG.md` empty under its header during planning and that initial build. For a project that already has an implementation, start with the current change. Never invent earlier history. If the file is missing, create just this file using the [initial layout](project-initialization.md#create-missing-records).
+
+After checking each subsequent change, append one row per distinct change before reporting completion. Include fixes, refactors, tests and configuration changes. Group edits that implement the same change across files. Record independent changes separately, even within one request. A review, plan-only revision, test run without edits or fully reverted attempt adds no row.
+
+| Changed at | AI agent | Change |
+| --- | --- | --- |
+| 2026-12-14T15:04:32+08:00 | Codex | Fixed `draft_review_comments` so changing `feedback_language` affects only the next review. |
+
+- **Changed at** uses the actual completion time from the project environment, including its UTC offset. Use the example only to see the format.
+- **AI agent** names the assistant that made the edit, such as `Codex`, `DSH` or `Claude`. Credit actual contributors to shared edits. Do not infer the agent from a Git author or the model used by the application.
+- **Change** names the affected component or identifier and what changed, in the developer's language. Keep the entry specific enough to find the edit later.
+
+Preserve existing history and the project's established changelog format. Check that each completed change appears once with its time and author. Keep [reusable lessons](project-lessons.md) separate.
+
 ## Revisit module boundaries as features grow
 
 Inspect the touched code before adding the next branch and again after the change. Check the relevant [code structure](../plans/code-structure.md) entries against imports, call sites, tests and the next likely edit. For a new feature identify its owner and test location first. If naming, placement, splitting or dependency direction is unclear, use [code organization](../technical-guidance/patterns/code-organization.md).

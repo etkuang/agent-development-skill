@@ -321,6 +321,86 @@ def review(root: Path, project: Path, *args: str) -> str:
                            project, *args], check=True, stdout=subprocess.PIPE, encoding="utf-8").stdout
 
 
+def snapshot(project: Path) -> dict:
+    return {path: (path.read_bytes(), path.stat().st_mtime_ns)
+            for path in project.rglob("*") if path.is_file()}
+
+
+def check_initialization(root: Path) -> tuple[str, str]:
+    with TemporaryDirectory() as directory:
+        project = Path(directory)
+        status = review(root, project, "--template")
+        progress = review(root, project, "--progress-template")
+        review(root, project)
+        assert not any(project.iterdir())
+        for args in (("--template",), ("--progress-template",),
+                     ("--changed", "agent-workflow"), ("--term", "linked_key")):
+            result = subprocess.run(
+                [sys.executable, "-B", root / "scripts" / "plan_review.py", project, "--init", *args],
+                capture_output=True)
+            assert result.returncode == 2, (args, result.stderr)
+            assert not any(project.iterdir()), args
+
+    files = {
+        "plan/planning-status.md": status,
+        "plan/discussion-progress.md": progress,
+        "plan/distilled-experiences.md": "# Distilled experiences\n",
+        "CHANGELOG.md": "# Changelog\n\n| Changed at | AI agent | Change |\n| --- | --- | --- |\n",
+    }
+    instructions = read(root / "references" / "development" / "project-instructions.md")
+    marker = "<!-- agent-development:project-records -->"
+    assert instructions.count(marker) == 1
+    # Pair partial records with the two cases for an existing instruction file.
+    scenarios = [
+        ((), (), "AGENTS.md"),
+        (("plan/planning-status.md", "CHANGELOG.md"), ("agent.md",), "agent.md"),
+        (("plan/discussion-progress.md", "plan/distilled-experiences.md"),
+         ("AGENTS.md", "agent.md"), "AGENTS.md"),
+    ]
+    for existing, instruction_names, selected in scenarios:
+        with TemporaryDirectory() as directory:
+            project = Path(directory)
+            for name in existing:
+                path = project / name
+                path.parent.mkdir(exist_ok=True)
+                path.write_text(files[name] + "\n保留此记录。\n", encoding="utf-8")
+            for name in instruction_names:
+                # Preserve the original bytes, including CRLF and an unterminated last line.
+                (project / name).write_bytes(f"# {name}\r\n保留项目约定。".encode("utf-8"))
+            before = snapshot(project)
+            review(root, project, "--init")
+            target = project / selected
+            expected = {project / name for name in (*files, *instruction_names, selected, "plan")}
+            assert set(project.rglob("*")) == expected
+            initialized = snapshot(project)
+            if instruction_names:
+                original = before.pop(target)[0]
+                updated = initialized[target][0]
+                assert updated.startswith(original)
+                appended = updated[len(original):].decode("utf-8").replace("\r\n", "\n")
+                assert appended.startswith("\n") and appended.lstrip("\n") == instructions
+            else:
+                assert read(target) == instructions
+            for path, record in before.items():
+                assert initialized[path] == record, path
+            for name in files.keys() - set(existing):
+                assert read(project / name) == files[name], name
+
+            if not instruction_names:
+                # A retained marker protects even a fully customized block.
+                target.write_text(f"{marker}\n\n请保留自定义规则。\n", encoding="utf-8")
+                initialized = snapshot(project)
+                review(root, project)
+                assert review(root, project, "--template") == status
+                assert review(root, project, "--progress-template") == progress
+                assert snapshot(project) == initialized
+            review(root, project, "--init")
+            assert snapshot(project) == initialized
+            assert set(project.rglob("*")) == expected
+    print("Initialization, instruction selection and preservation, read-only modes and conflicts OK")
+    return status, progress
+
+
 def check_review(root: Path) -> None:
     path = root / "scripts" / "plan_review.py"
     spec = importlib.util.spec_from_file_location("review", path)
@@ -333,14 +413,14 @@ def check_review(root: Path) -> None:
         assert parents == REFERENCE_PLANS[name].split(), name
         assert len(set(parents)) == len(parents)
         assert set(parents) <= PLAN_NAMES - {name}
-    template = tables(review(root, root, "--template"))[0]
+    rows, progress = check_initialization(root)
+    template = tables(rows)[0]
     assert template[0] == [
         "Planning item", "Developer approval", "Last modified", "Marked unnecessary"]
     body = template[2:]
     assert len(body) == len(PLAN_NAMES) and {row[0] for row in body} == PLAN_NAMES
     assert {"distilled-experiences", "discussion-progress"}.isdisjoint(row[0] for row in body)
     assert all(row[1:] == ["No", "", "No"] for row in body)
-    progress = review(root, root, "--progress-template")
     assert re.findall(r"^## (.+)$", progress, re.M) == [
         "Current task", "Current discussion", "Next decision", "Deferred decisions", "Affected plans"]
     impact = helper.affected_plans(guides, "settings-dictionary")
@@ -361,7 +441,6 @@ def check_review(root: Path) -> None:
         progress = progress.replace("## Next decision\n\nNone.", "## Next decision\n\n决定归属")
         progress = progress.replace("## Affected plans\n\nNone.", "## Affected plans\n\n- pending row")
         (folder / "discussion-progress.md").write_text(progress, encoding="utf-8")
-        rows = review(root, root, "--template")
         rows = rows.replace("| agent-workflow | No | | No |",
                             "| [agent-workflow](agent-workflow.md) | Yes | 2000-01-02T01:02:03+08:00 | No |")
         rows = rows.replace("| frontend | No | | No |", "| frontend | No | | Yes |")
@@ -369,14 +448,14 @@ def check_review(root: Path) -> None:
         old_rows = rows.replace("| code-structure | No | | No |\n", "")
         (folder / "planning-status.md").write_text(old_rows, encoding="utf-8")
         (folder / "agent-workflow.md").write_text("linked_key", encoding="utf-8")
-        before = {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in folder.iterdir()}
+        before = snapshot(folder)
         report = review(root, folder.parent, "--changed", "settings-dictionary", "--term", "linked_key")
         assert "Next decision:\n决定归属" in report and "Affected plans:\n- pending row" in report
         assert "Direct: agent-workflow (approved)" in report and "Direct: frontend (skipped)" in report
         assert "code-structure — no row" in report and "Direct: code-structure (no row)" in report
         assert "Indirect: logging" in report and "agent-workflow.md:1: linked_key" in report
         assert "agent-workflow — file timestamp" in report and "Next numbered" not in report
-        assert before == {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in folder.iterdir()}
+        assert before == snapshot(folder)
         reason = "宿主提供设置页。自建编辑入口时重新检查。"
         notes = f"\n## Why plans were skipped\n\n- `frontend` — {reason}\n"
         status = folder / "planning-status.md"

@@ -1,4 +1,4 @@
-"""Show recorded discussion progress, approval status and possible plan dependencies."""
+"""Review project plans or explicitly initialize missing project records with --init."""
 
 import argparse
 import re
@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 
+REFERENCES = Path(__file__).resolve().parents[1] / "references"
 PROGRESS_HEADINGS = (
     "Current task",
     "Current discussion",
@@ -97,17 +98,57 @@ def affected_plans(guides: dict, source: str) -> dict[str, list[str]]:
     return affected
 
 
-def print_template(guides: dict) -> None:
-    print("| Planning item | Developer approval | Last modified | Marked unnecessary |")
-    print("| --- | --- | --- | --- |")
-    for name in guides:
-        print(f"| {name} | No | | No |")
+def status_template(guides: dict) -> str:
+    header = ("| Planning item | Developer approval | Last modified | Marked unnecessary |\n"
+              "| --- | --- | --- | --- |\n")
+    return header + "".join(f"| {name} | No | | No |\n" for name in guides)
 
 
-def print_progress_template() -> None:
-    print("# Discussion progress")
-    for heading in PROGRESS_HEADINGS:
-        print(f"\n## {heading}\n\nNone.")
+def progress_template() -> str:
+    return "# Discussion progress\n" + "".join(
+        f"\n## {heading}\n\nNone.\n" for heading in PROGRESS_HEADINGS
+    )
+
+
+def add_project_instructions(project: Path) -> None:
+    """Keep existing instructions and append the project records section once."""
+    candidates = ("AGENTS.md", "agents.md", "agent.md")
+    path = next((project / name for name in candidates if (project / name).is_file()),
+                project / "AGENTS.md")
+    template = (REFERENCES / "development" / "project-instructions.md").read_text(encoding="utf-8")
+    marker = template.splitlines()[0]
+    existing = path.read_text(encoding="utf-8-sig") if path.is_file() else ""
+    if marker in existing.splitlines():
+        print(f"Kept {path.name}")
+        return
+    with path.open("a", encoding="utf-8", newline="\n") as output:
+        if existing:
+            output.write("\n" if existing.endswith("\n") else "\n\n")
+        output.write(template)
+    print(f"Added project instructions to {path.name}")
+
+
+def initialize_project(project: Path, guides: dict) -> None:
+    """Keep existing records, fill gaps and add the maintenance instructions."""
+    add_project_instructions(project)
+    folder = project / "plan"
+    folder.mkdir(exist_ok=True)
+    records = {
+        folder / "planning-status.md": status_template(guides),
+        folder / "discussion-progress.md": progress_template(),
+        folder / "distilled-experiences.md": "# Distilled experiences\n",
+        project / "CHANGELOG.md": (
+            "# Changelog\n\n| Changed at | AI agent | Change |\n| --- | --- | --- |\n"
+        ),
+    }
+    for path, content in records.items():
+        name = path.relative_to(project).as_posix()
+        if path.is_file():
+            print(f"Kept {name}")
+            continue
+        with path.open("x", encoding="utf-8", newline="\n") as output:
+            output.write(content)
+        print(f"Created {name}")
 
 
 def report_progress(path: Path) -> None:
@@ -174,25 +215,32 @@ def report(folder: Path, guides: dict, changed: str | None, term: str | None) ->
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    guides = read_guides(Path(__file__).resolve().parents[1] / "references")
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("project", type=Path, help="Project root containing plan/")
-    templates = parser.add_mutually_exclusive_group()
-    templates.add_argument("--template", action="store_true", help="Print an empty status table")
-    templates.add_argument("--progress-template", action="store_true",
-                           help="Print an empty plan/discussion-progress.md")
+    guides = read_guides(REFERENCES)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("project", type=Path, help="Target project root")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--init", action="store_true",
+                       help="Add project instructions and create missing records in plan/ and CHANGELOG.md")
+    modes.add_argument("--template", action="store_true", help="Print an empty status table")
+    modes.add_argument("--progress-template", action="store_true",
+                       help="Print an empty plan/discussion-progress.md")
     parser.add_argument("--changed", choices=guides, help="Bare name of the changed plan")
     parser.add_argument("--term", help="Case-sensitive identifier or phrase in project plans")
     args = parser.parse_args()
     if not args.project.is_dir():
         parser.error(f"Project directory does not exist: {args.project}")
-    if (args.template or args.progress_template) and (args.changed or args.term):
-        parser.error("Use a template option by itself.")
+    if (args.init or args.template or args.progress_template) and (
+        args.changed is not None or args.term is not None
+    ):
+        parser.error("Use --init or a template option by itself.")
+    if args.init:
+        initialize_project(args.project.resolve(), guides)
+        return
     if args.template:
-        print_template(guides)
+        print(status_template(guides), end="")
         return
     if args.progress_template:
-        print_progress_template()
+        print(progress_template(), end="")
         return
     report(args.project.resolve() / "plan", guides, args.changed, args.term)
 

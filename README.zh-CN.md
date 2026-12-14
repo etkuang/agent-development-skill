@@ -1,6 +1,6 @@
-# 智能体开发技能 · v3.0.0
+# 智能体开发技能 · v3.0.1
 
-[English](README.md) · [下载技能包](https://github.com/etkuang/agent-development-skill/releases/download/v3.0.0/agent-development-v3.0.0.zip) · [技能主文件](SKILL.md) · [MIT 许可](LICENSE)
+[English](README.md) · [下载技能包](https://github.com/etkuang/agent-development-skill/releases/download/v3.0.1/agent-development-v3.0.1.zip) · [技能主文件](SKILL.md) · [MIT 许可](LICENSE)
 
 这个技能帮助你和 Codex 一起规划、开发和维护智能体。它把会影响代码实现的决定写进项目根目录的 `plan/`，按用途拆成可搜索、可比较、可持续修改的 Markdown 文件。
 
@@ -27,6 +27,30 @@
 
 每个事实只在一处定义。以后如果开发者希望改成立即生效，Codex 可以按 `feedback_language` 找到受影响的条目，解释哪些要调整，等开发者确认后再改。其他决定继续沿用。
 
+## v3.0.1 新增项目初始化和变更记录
+
+在第一次讨论规划之前，技能会先[初始化项目文件](references/development/project-initialization.md)。也可以在目标项目根目录手动执行下面的命令。需要 Python 3.10 或更高版本，将 `<skill>` 换成解压后的技能目录。
+
+```sh
+python "<skill>/scripts/plan_review.py" . --init
+```
+
+```text
+项目根目录/
+├── AGENTS.md
+├── CHANGELOG.md
+└── plan/
+    ├── planning-status.md
+    ├── discussion-progress.md
+    └── distilled-experiences.md
+```
+
+初始化会在项目根目录的 `AGENTS.md` 里加入一段[维护说明](references/development/project-instructions.md)，让接手的编码助手知道该查哪些计划、如何更新状态、进度、经验和变更日志。已有单数 `agent.md` 且没有 `AGENTS.md` 时，沿用原文件。再次执行时会保留原有指令，已添加的说明也只保留一份。
+
+初始化只创建缺失的记录文件。状态总览先列出 17 项计划，具体计划文件随讨论逐份建立。经验文件起初只有标题，确认可供其他智能体复用的经验才写进去。
+
+第一版代码作为起点。此后，使用本技能的编码助手每完成一项改动，就在根目录[记录修改时间、实际动手的 AI 智能体和改动内容](references/development/implementation.md#record-subsequent-code-changes)。初始化命令不会安装后台监控程序。
+
 ## v3 改了什么
 
 - **提问顺序和文件结构分开设计。** [9 个讨论主题](references/planning-discussion-order.md)帮助 Codex 选择下一个问题，[17 份计划规范](SKILL.md#planning-guide-format)决定答案记在哪里。一次讨论可以更新多份计划，同一份计划也会随开发持续补充。完整设计有 10 份必选计划，另 7 份按项目需要启用。
@@ -37,7 +61,7 @@
 
 ## 开始使用
 
-1. [下载 v3.0.0](https://github.com/etkuang/agent-development-skill/releases/download/v3.0.0/agent-development-v3.0.0.zip)，将解压得到的 `agent-development/` 文件夹放进编码助手的技能目录，保留 `SKILL.md`、`references/` 和 `scripts/` 的相对位置。
+1. [下载 v3.0.1](https://github.com/etkuang/agent-development-skill/releases/download/v3.0.1/agent-development-v3.0.1.zip)，将解压得到的 `agent-development/` 文件夹放进编码助手的技能目录，保留 `SKILL.md`、`references/` 和 `scripts/` 的相对位置。
 2. 打开目标项目，按当前任务发出请求。以下两种都可以直接使用。
 
 > 使用 $agent-development 帮我规划一个代码评审智能体。先解决影响代码实现的决定，每次只问一个问题，暂时不要写代码。
@@ -48,7 +72,7 @@
 
 ### 可选的只读复查
 
-在目标项目根目录运行下面的命令，将 `<skill>` 换成解压后的技能目录。[复查脚本](scripts/plan_review.py)只依赖 Python 3.10 及以上版本的标准库，列出可能的依赖和匹配位置，由开发者判断是否修改。
+在目标项目根目录运行下面的命令，将 `<skill>` 换成解压后的技能目录。[复查命令](scripts/plan_review.py)列出可能的依赖和匹配位置，由开发者判断是否修改。只有使用 `--init` 参数时，脚本才会写入文件。
 
 ```sh
 python "<skill>/scripts/plan_review.py" . --changed settings-dictionary --term feedback_language
@@ -60,7 +84,7 @@ python "<skill>/scripts/plan_review.py" . --changed settings-dictionary --term f
 
 ```sh
 python tools/build_release.py
-python tests/verify_skill.py dist/agent-development-v3.0.0.zip
+python tests/verify_skill.py dist/agent-development-v3.0.1.zip
 ```
 
 离线检查覆盖本地链接、指导文件结构、计划示例、复查脚本行为，以及解压后的技能包与源码是否一致。

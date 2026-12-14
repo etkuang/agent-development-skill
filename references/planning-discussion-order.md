@@ -1,6 +1,6 @@
 # Choose a discussion
 
-Use the sequence as a starting point for a new project. On an existing project start at the affected decision. Follow the current task through the relevant topics. A missing fact can send you to an earlier topic and back. A later topic can supply a fact for several earlier files.
+Before the first discussion, [initialize the project records](development/project-initialization.md). Use the sequence as a starting point for a new project. On an existing project start at the affected decision. Follow the current task through the relevant topics. A missing fact can send you to an earlier topic and back. A later topic can supply a fact for several earlier files.
 
 | Default | Discussion | Use when the next open decision concerns |
 | --- | --- | --- |
