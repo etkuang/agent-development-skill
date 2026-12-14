@@ -1,63 +1,66 @@
-# Agent Development Skill
+# Agent Development Skill · v3.0.0
 
-A reusable skill for turning an AI agent idea into a clear, reviewable implementation design. It helps an AI assistant clarify user needs, compare design options, document decisions, and guide a project through six planning stages.
+[简体中文](README.zh-CN.md) · [Download the skill](https://github.com/etkuang/agent-development-skill/releases/download/v3.0.0/agent-development-v3.0.0.zip) · [Skill instructions](SKILL.md) · [MIT license](LICENSE)
 
-The skill is intended for new LLM agent applications and substantial redesigns. Each stage produces a Word document for explicit user approval. The six approved documents form the implementation handoff.
+Use this skill with Codex to plan, build and maintain an LLM agent. It helps you settle decisions that would otherwise be left to the implementer. The project keeps those decisions in small Markdown files under `plan/`, where both you and your coding assistant can find them again.
 
-## What's New in v2.0.0
+## Why I rebuilt it
 
-Compared with the [legacy edition](https://github.com/etkuang/agent-development-skill), this version makes the guidance easier to select and the planning documents easier to apply:
+I used [v2](https://github.com/etkuang/agent-development-skill/tree/8dcb6ff49680514ab65f2257ca0d8e721b7c7cba) to develop two agents. Its six Word documents were convenient to read in a design review. During coding, I needed to find one setting, follow its uses and review a small edit. A document named after a planning stage gave the coding assistant few clues about where to look.
 
-- **Focused technical guidance:** Six broad technical reference files have been replaced by 106 technique guides. Each aspect states when to consult a guide, so the assistant can load the material needed for the current decision.
-- **Restructured stage contracts:** Each aspect separates clarification questions, document outputs, scope exclusions, prerequisites, and conditional technical references. Aspects follow their dependencies, with each decision and artifact assigned to one authoritative owner.
-- **Deliverables scaled to the project:** Output lists are candidate content that can be simplified according to the project's size, complexity, and actual decisions, while preserving the required document structure and approval gates.
-- **Expanded technical coverage:** New focused guides address [remote-agent integration](references/technological%20documentations/remote-agent-integration-selection.md), [repeated-trial success measurement](references/technological%20documentations/repeated-trial-success-measurement.md), and [provider lifecycle and availability checks](references/technological%20documentations/provider-lifecycle-availability-check.md). Existing guidance has also been reviewed against public technical sources.
+I also found that a complete-looking plan could still leave the assistant guessing which framework to use, what value to pass to a service or when a setting should take effect. I would discover the mismatch after the code was written. Corrections got lost between sessions, and the code layout fell behind as features grew.
 
-When continuing a project planned with the legacy edition, align its document headings, aspect IDs, and reference paths with the current stage contracts. Review and explicitly approve each revised document before relying on it in later stages.
+I wanted to catch those decisions while changing them still meant editing a few lines of a plan. That goal shaped v3.
 
-## How I Developed This Skill
+## One answer can affect several plans
 
-I collected agent development tutorials from across the internet and organized them into Markdown notes. With Codex, I designed six planning stages, defined each aspect's scope, decisions, outputs, and prerequisites, and connected them to technical guidance.
+Suppose a developer says, “Users can change the language of review comments.” A useful next question is **“If a review is already running, should its remaining comments switch languages?”**
 
-I asked Codex to research official documentation and primary sources, develop focused technique guides, and record product versions and access dates. I also defined context selection, the clarification and approval workflow, and shared Word document standards. Each stage produces a Word document for explicit approval before the next stage begins.
+If the answer is “Start with the next review,” the assistant has enough information to propose a concrete design.
 
-Feedback, structural and reference checks, and planning walkthroughs helped reveal gaps, clarify ownership, and scale outputs to project needs. The resulting skill contains six stage contracts and 106 technique guides, linked to public sources through the review certificate. The released skill is self-contained; tutorial notes and development records remain private.
+| Project file | Decision or consequence |
+| --- | --- |
+| [settings-dictionary.md](references/plans/settings-dictionary.md) | Define `feedback_language`, who can change it, when it takes effect and where the running task reads it. |
+| [agent-workflow.md](references/plans/agent-workflow.md) | Identify the node that reads the value captured at the start of the review. Refer to the key where it is defined. |
+| [frontend.md](references/plans/frontend.md) | If the project owns the control, explain when a change takes effect. |
+| [agent-testing.md](references/plans/agent-testing.md) | Change the language during a review. Check the current review and the next one. |
 
-## Review Certificate
+Each fact has one home. If the developer later wants live changes, Codex can search for `feedback_language`, explain which entries need attention and propose edits for approval. The developer can change the behavior without reopening unrelated decisions.
 
-The [requirement review certificate](requirement-review-certificate.md) maps all 106 technique documents to the public website resources supporting them. The latest technical review was completed on October 10, 2026. Each guide records relevant product or version information and source access dates.
+## What changed in v3
 
-## Six Planning Stages
+- **Conversations follow the next decision.** [Nine discussion topics](references/planning-discussion-order.md) guide what to ask. [Seventeen plan specifications](SKILL.md#planning-guide-format) define what to save. A topic can update several files, and a file can grow throughout development. Ten plans apply to a full design and seven depend on the project.
+- **Progress and approval are separate.** [Discussion progress](SKILL.md#discussion-progress) records where to resume. [Planning status](SKILL.md#planning-status-overview) tracks revisions, approval and skipped plans. Changing one definition triggers a review of its consumers. Unchanged files keep their approval.
+- **Technical advice appears when relevant.** [Twenty-five guides](references/technical-guidance/index.md) cover situations such as parallel work, approval before an action and recovery after a tool call. [Framework selection](references/technical-guidance/patterns/framework-selection.md) starts with the simplest adequate approach, including a direct API call. Framework-specific material covers LangGraph and selected LangChain behavior.
+- **Design review reaches the code.** Before implementation, [check for choices the coder would still have to guess](references/discussions/design-review.md). Define [file layout, naming and dependencies](references/plans/code-structure.md), then revisit boundaries when responsibilities change. The skill also guides [implementation](references/development/implementation.md) and [evaluation](references/development/evaluation.md).
+- **Corrections have a destination.** [Project lessons](references/development/project-lessons.md) stay in the relevant plan, code, instructions or regression test. Confirmed lessons for future agents go into the project's `plan/distilled-experiences.md`. A maintainer can use that file in a separate, requested skill update. Ordinary project work never rewrites the installed skill.
 
-| Stage | Main focus | Word deliverable |
-| --- | --- | --- |
-| [1. Requirements and architecture](references/stage-1-contract.md) | User needs, scope, success criteria, constraints, and the high-level architecture. | `01-requirements-and-architecture.docx` |
-| [2. Development and model layer](references/stage-2-contract.md) | Context, memory, evidence, security, integrations, models, and workflow design. | `02-workflow-and-technology-selection.docx` |
-| [3. Detailed design](references/stage-3-contract.md) | Concrete schemas, call contracts, prompts, settings, resource lifecycles, and implementation checks. | `03-detailed-agent-design.docx` |
-| [4. Evaluation](references/stage-4-contract.md) | Metrics, cases, graders, tracing, evaluation runs, and CI gates. | `04-evaluation.docx` |
-| [5. Deployment](references/stage-5-contract.md) | Serving, persistence, scaling, release checks, recovery, cost governance, and rollout. | `05-deployment.docx` |
-| [6. Operations and iteration](references/stage-6-contract.md) | Change governance, monitoring, incident recovery, feedback, and controlled maintenance. | `06-operations-and-iteration.docx` |
+## Get started
 
-Earlier stages establish scope and constraints; later stages refine approved decisions. Keep ordinary aspect headings and briefly explain any inapplicability. Include optional aspects only when the approved design uses the corresponding capability, and end every document with **Decisions and unresolved questions** and **References**.
+1. [Download v3.0.0](https://github.com/etkuang/agent-development-skill/releases/download/v3.0.0/agent-development-v3.0.0.zip) and extract the `agent-development/` folder into your assistant's skills directory. Keep `SKILL.md`, `references/` and `scripts/` together.
+2. Open the project you want to build or change. Try one of these requests.
 
-## Using the Skill
+> Use $agent-development to plan a code review assistant. Start with the decisions that affect implementation. Ask one question at a time and stop before coding.
 
-1. Provide the complete skill folder: [SKILL.md](SKILL.md) and `references/`.
-2. Describe users, tasks, outcomes, data, tools, and constraints. Begin with Stage 1.
-3. Review and explicitly approve each delivered Word document before advancing.
-4. Use a fresh conversation for each subsequent stage, identifying approved versions, approval evidence, and necessary earlier decisions.
-5. After Stage 6 approval, separately instruct implementation using the six approved documents.
+> Use $agent-development to review a change. Users want language edits to affect an active review. Find the affected plans and tests, then show me the proposed changes.
 
-> Use agent-development to plan a policy assistant; start at Stage 1.
+**Upgrading from v2.** Keep the original documents as a reference. For an existing project, start with the feature being changed. Bring the relevant decisions into `plan/`, compare them with the code and review the new revisions. The skill does not convert Word files or transfer earlier approvals automatically.
 
-The assistant loads shared instructions, applicable current-stage aspects, and necessary technique, approved-document, and code excerpts. It verifies changing details against official sources and researches the web when no guide applies.
+### Optional read-only review
 
-Reference paths resolve from the skill folder; project outputs belong in the selected planning directory. Document approval covers the design. Required calibration, security, capacity, and recovery checks must pass before their corresponding adoption, production action, or traffic exposure.
+From the target project, replace `<skill>` with the extracted directory. The [review script](scripts/plan_review.py) uses Python 3.10+ and the standard library. It lists potential dependencies and text matches. The developer decides which changes to make.
 
-## Project Experience and Skill Maintenance
+```sh
+python "<skill>/scripts/plan_review.py" . --changed settings-dictionary --term feedback_language
+```
 
-Each project uses one experiences file, normally `plan/distilled-experiences.md` or its equivalent in the selected planning directory. Record concise, reusable lessons only on explicit request; after a major correction, the assistant asks whether to record one. Relevant lessons inform later planning.
+### Build and verify from source
 
-Record proposed skill changes in that file. Compare them with `SKILL.md` and `references/` for missing guidance. Adding a lesson to `SKILL.md` requires explicit user approval of its exact wording, placement, and word-count effect; implement approved changes in a separate maintenance task. Changes to approved project designs require revised documents and renewed approval.
+Run in this repository with Python 3.10+.
 
-I will refine the skill through use and revisit sources as techniques change.
+```sh
+python tools/build_release.py
+python tests/verify_skill.py dist/agent-development-v3.0.0.zip
+```
+
+The offline checks validate local links, guide structure, plan examples, review behavior and the extracted package against the source.
